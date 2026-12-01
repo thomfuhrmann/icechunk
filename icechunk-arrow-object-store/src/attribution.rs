@@ -42,18 +42,18 @@ pub struct AttributedHttpConnector {
 impl HttpConnector for AttributedHttpConnector {
     fn connect(&self, options: &ClientOptions) -> object_store::Result<HttpClient> {
         #[cfg(not(target_arch = "wasm32"))]
-        let bundle = icechunk_storage::tls::tls_ca_bundle().map_err(|e| {
+        let inner = match icechunk_storage::tls::tls_ca_bundle().map_err(|e| {
             object_store::Error::Generic { store: "icechunk", source: Box::new(e) }
-        })?;
-        #[cfg(target_arch = "wasm32")]
-        let bundle = None;
-
-        let inner = match bundle {
+        })? {
             Some(pem) => {
                 self.inner.connect(&client_options_with_roots(options, &pem)?)?
             }
             None => self.inner.connect(options)?,
         };
+
+        #[cfg(target_arch = "wasm32")]
+        let inner = self.inner.connect(options)?;
+
         // icechunk sets no user agent of its own, so any value is the user's
         let user_prefix = options.get_config_value(&ClientConfigKey::UserAgent);
         Ok(HttpClient::new(AttributedHttpService { inner, user_prefix }))
