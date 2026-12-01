@@ -45,7 +45,7 @@ default = ["s3", "gcs", "azure", "http", "fs"]
 s3 = ["object_store/aws"]
 gcs = ["object_store/gcp"]
 azure = ["object_store/azure"]
-http = ["object_store/http"]
+http = ["object_store/http-base", "object_store/reqwest", "object_store/ring"]
 fs = ["object_store/fs"]
 
 [lints]
