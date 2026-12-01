@@ -10,8 +10,10 @@
 //! configured through `ClientOptions` is kept as a prefix.
 
 use async_trait::async_trait;
+#[cfg(not(target_arch = "wasm32"))]
+use object_store::Certificate;
 use object_store::{
-    Certificate, ClientConfigKey, ClientOptions,
+    ClientConfigKey, ClientOptions,
     client::{
         HttpClient, HttpConnector, HttpError, HttpRequest, HttpResponse, HttpService,
         ReqwestConnector,
@@ -39,9 +41,13 @@ pub struct AttributedHttpConnector {
 
 impl HttpConnector for AttributedHttpConnector {
     fn connect(&self, options: &ClientOptions) -> object_store::Result<HttpClient> {
+        #[cfg(not(target_arch = "wasm32"))]
         let bundle = icechunk_storage::tls::tls_ca_bundle().map_err(|e| {
             object_store::Error::Generic { store: "icechunk", source: Box::new(e) }
         })?;
+        #[cfg(target_arch = "wasm32")]
+        let bundle = None;
+
         let inner = match bundle {
             Some(pem) => {
                 self.inner.connect(&client_options_with_roots(options, &pem)?)?
@@ -55,6 +61,7 @@ impl HttpConnector for AttributedHttpConnector {
 }
 
 /// `options` with the certificates in `pem` as the only trust roots.
+#[cfg(not(target_arch = "wasm32"))]
 fn client_options_with_roots(
     options: &ClientOptions,
     pem: &[u8],

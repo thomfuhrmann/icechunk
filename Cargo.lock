@@ -3506,6 +3506,7 @@ dependencies = [
  "quick-xml",
  "rand 0.10.3",
  "reqwest 0.13.5",
+ "ring",
  "rustls-pki-types",
  "serde",
  "serde_json",
